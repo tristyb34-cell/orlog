@@ -33,47 +33,61 @@ export function Die({ die, skin, size = 56, interactive = false, onToggle }: Pro
     controls.start({ rotate: [0, -14, 12, 0], scale: [1, 1.12, 1] }, { duration: 0.45 })
   }, [die.faceIndex, controls])
 
+  const radius = Math.round(size * 0.22)
   const body = (
     <motion.span
       animate={controls}
-      className="relative grid place-items-center rounded-xl"
+      className="relative grid place-items-center"
       style={{
         width: size,
         height: size,
+        borderRadius: radius,
         background: skin.body,
         color: skin.symbol,
-        border: showKept ? `3px double ${skin.border}` : `2px solid ${skin.border}`,
-        // Outer drop + inner bevel so the die reads as a rounded carved object.
+        border: showKept ? `2px solid ${skin.gem}` : `1.5px solid ${skin.border}`,
+        // Carved object: outer cast shadow + a thick bottom edge (implied depth)
+        // + a bright top lip and dark lower bevel.
         boxShadow: [
-          showKept ? `0 0 0 2px ${skin.gem}` : '',
-          '0 3px 8px rgba(0,0,0,0.4)',
-          'inset 0 2px 3px rgba(255,255,255,0.35)',
-          'inset 0 -4px 6px rgba(0,0,0,0.28)',
+          showKept ? `0 0 0 3px ${skin.gem}66, 0 0 14px ${skin.gem}88` : '',
+          '0 5px 0 rgba(0,0,0,0.28)',
+          '0 8px 14px rgba(0,0,0,0.5)',
+          'inset 0 3px 4px rgba(255,255,255,0.45)',
+          'inset 0 -6px 9px rgba(0,0,0,0.34)',
+          `inset 0 0 0 1px ${skin.border}55`,
         ]
           .filter(Boolean)
           .join(', '),
       }}
     >
-      {/* Faint mottling so the surface looks like aged bone, not flat plastic. */}
+      {/* Aged-bone mottling + a diagonal surface sheen. */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-xl"
+        className="pointer-events-none absolute inset-0"
         style={{
+          borderRadius: radius,
           background:
-            'radial-gradient(circle at 30% 25%, rgba(255,255,255,0.18), transparent 40%), radial-gradient(circle at 72% 70%, rgba(0,0,0,0.14), transparent 45%)',
+            'radial-gradient(circle at 28% 22%, rgba(255,255,255,0.22), transparent 38%), radial-gradient(circle at 75% 72%, rgba(0,0,0,0.16), transparent 46%), radial-gradient(circle at 55% 48%, rgba(120,90,50,0.12), transparent 60%)',
           mixBlendMode: 'overlay',
         }}
       />
-      {/* Engraved symbol: a light lip below and a dark recess above sell the carve. */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          borderRadius: radius,
+          background: 'linear-gradient(135deg, rgba(255,255,255,0.28) 0%, transparent 42%)',
+        }}
+      />
+      {/* Deeply engraved symbol: dark recess above, bright lip below. */}
       <span
         aria-hidden="true"
         className="relative grid place-items-center"
         style={{
           filter:
-            'drop-shadow(0 1px 0 rgba(255,255,255,0.45)) drop-shadow(0 -1px 1px rgba(0,0,0,0.3))',
+            'drop-shadow(0 1.5px 0.5px rgba(255,255,255,0.5)) drop-shadow(0 -1.5px 1.5px rgba(0,0,0,0.4))',
         }}
       >
-        <SymbolIcon symbol={face.symbol} size={size * 0.54} />
+        <SymbolIcon symbol={face.symbol} size={size * 0.56} />
       </span>
       {/* Token-bearing faces are marked by an inset gold frame (as in Orlog). */}
       {face.token && (

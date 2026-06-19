@@ -8,6 +8,7 @@ import { Die } from './Die'
 import { HealthBar, TokenGems } from './Meters'
 import { FavourBar } from './FavourBar'
 import { ResolutionDialog } from './ResolutionDialog'
+import type { RoundResult } from '../engine/resolve'
 import { GameOver } from './GameOver'
 import { announceLog, announceStatus } from '../a11y/liveRegions'
 
@@ -85,12 +86,25 @@ export function Game() {
   const active = game.players[activePlayer]
 
   const myTurn = activePlayer === perspective && !active.isAI
-  const topRevealed = phase !== 'rolling' || oppIndex <= activePlayer
+  // Vs AI: reveal flag controls hiding. Hotseat: order of who has rolled.
+  const topRevealed = hotseat ? phase !== 'rolling' || oppIndex <= activePlayer : game.revealed
 
   // --- Hotseat pass-the-device gate ---
   const gateKey = `${phase}-${activePlayer}-${round}`
   const [ack, setAck] = useState('')
   const showGate = hotseat && (phase === 'rolling' || phase === 'favour') && ack !== gateKey
+
+  // --- Resolution: play the clash for a beat, then show the scorecard ---
+  const [showCard, setShowCard] = useState(false)
+  useEffect(() => {
+    if (phase !== 'resolution') {
+      setShowCard(false)
+      return
+    }
+    setShowCard(false)
+    const t = setTimeout(() => setShowCard(true), 1800)
+    return () => clearTimeout(t)
+  }, [phase, round])
 
   // --- Drive AI turns with a short delay ---
   useEffect(() => {
@@ -111,19 +125,19 @@ export function Game() {
   useEffect(() => {
     if (showGate) return
     if (phase === 'rolling') {
-      announceStatus(active.isAI ? `${active.name} is rolling.` : `${active.name}, your roll. ${rollsLeft} rerolls left.`)
+      announceStatus(active.isAI ? `${active.name} is rolling.` : `${active.name}, your roll.`)
     } else if (phase === 'favour') {
       announceStatus(active.isAI ? `${active.name} is choosing favours.` : `${active.name}, choose your god favours.`)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, activePlayer, round, showGate])
 
-  // When rerolls run out, move focus off Roll before it disables, onto Lock in.
-  useEffect(() => {
-    if (phase === 'rolling' && myTurn && rollsLeft === 0 && document.activeElement === rollBtn.current) {
-      lockBtn.current?.focus()
-    }
-  }, [rollsLeft, phase, myTurn])
+  // Move focus to Lock in BEFORE the final roll disables the Roll button,
+  // otherwise the browser blurs the disabled button to <body> and focus is lost.
+  function handleRoll() {
+    if (rollsLeft - 1 <= 0) lockBtn.current?.focus()
+    roll()
+  }
 
   function handleContinue() {
     continueAfterResolution()
@@ -140,6 +154,7 @@ export function Game() {
       animate={{ opacity: 1 }}
       className="mx-auto flex h-full w-full max-w-[480px] flex-col px-3 py-2"
     >
+      <h1 className="sr-only">Orlog duel: {you.name} versus {opp.name}</h1>
       {/* Header */}
       <header className="flex items-center justify-between py-1.5">
         <button type="button" onClick={quitToMenu} className="btn-stone px-3 py-1.5 text-sm">
@@ -213,7 +228,7 @@ export function Game() {
               <button
                 ref={rollBtn}
                 type="button"
-                onClick={roll}
+                onClick={handleRoll}
                 disabled={rollsLeft <= 0}
                 className="btn-stone flex-1 py-3 text-lg disabled:opacity-40"
               >
@@ -237,9 +252,16 @@ export function Game() {
         </div>
       </section>
 
-      {/* Resolution dialog */}
+      {/* Resolution: the clash plays out on the table, then the scorecard. */}
+      {phase === 'resolution' && roundResult && (
+        <ClashCinematic
+          result={roundResult}
+          perspective={perspective}
+          oppIndex={oppIndex}
+        />
+      )}
       <AnimatePresence>
-        {phase === 'resolution' && roundResult && (
+        {phase === 'resolution' && roundResult && showCard && (
           <ResolutionDialog
             result={roundResult}
             nameP0={game.players[0].name}
@@ -252,6 +274,70 @@ export function Game() {
       {/* Hotseat pass-the-device gate */}
       {showGate && <PassGate name={active.name} onReady={() => setAck(gateKey)} />}
     </motion.main>
+  )
+}
+
+function FloatNumber({
+  value,
+  heal,
+  className,
+}: {
+  value: number
+  heal?: boolean
+  className: string
+}) {
+  if (value <= 0) return null
+  return (
+    <motion.div
+      aria-hidden="true"
+      className={`pointer-events-none fixed left-1/2 z-30 -translate-x-1/2 font-display text-5xl font-bold ${className}`}
+      style={{ color: heal ? '#7ee0a0' : '#ff6b5e', textShadow: '0 2px 10px rgba(0,0,0,0.8)' }}
+      initial={{ opacity: 0, y: 16, scale: 0.5 }}
+      animate={{ opacity: [0, 1, 1, 0], y: -42, scale: [0.5, 1.2, 1, 1] }}
+      transition={{ duration: 1.6, times: [0, 0.2, 0.7, 1], delay: 0.5 }}
+    >
+      {heal ? '+' : '−'}
+      {value}
+    </motion.div>
+  )
+}
+
+/** The clash: favour invocations flash, then damage/heal numbers fly. */
+function ClashCinematic({
+  result,
+  perspective,
+  oppIndex,
+}: {
+  result: RoundResult
+  perspective: number
+  oppIndex: number
+}) {
+  const favourNames = [...result.sides[perspective].favourLines, ...result.sides[oppIndex].favourLines].map(
+    (line) => line.split(' (Lv')[0],
+  )
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-30">
+      {/* God favour invocations */}
+      <div className="absolute left-0 right-0 top-[40%] flex flex-col items-center gap-2">
+        {favourNames.map((name, i) => (
+          <motion.div
+            key={`${name}-${i}`}
+            className="gold-text font-display text-3xl font-bold"
+            initial={{ opacity: 0, scale: 0.7 }}
+            animate={{ opacity: [0, 1, 1, 0], scale: [0.7, 1.1, 1, 1] }}
+            transition={{ duration: 1.3, times: [0, 0.25, 0.7, 1], delay: i * 0.35 }}
+            style={{ textShadow: '0 0 18px var(--accent)' }}
+          >
+            {name}
+          </motion.div>
+        ))}
+      </div>
+      {/* Damage / heal numbers over each warrior */}
+      <FloatNumber value={result.sides[perspective].damageDealt} className="top-[14%]" />
+      <FloatNumber value={result.sides[oppIndex].healed} heal className="top-[20%]" />
+      <FloatNumber value={result.sides[oppIndex].damageDealt} className="bottom-[26%]" />
+      <FloatNumber value={result.sides[perspective].healed} heal className="bottom-[32%]" />
+    </div>
   )
 }
 
@@ -282,9 +368,29 @@ function PlayerCrest({
         <HealthBar name={player.name} value={player.health} max={player.maxHealth} />
         <div className="mt-1.5 flex items-center justify-between gap-2">
           <TokenGems value={player.tokens} />
-          <span className="truncate text-[11px] tracking-wide" style={{ color: 'var(--text-muted)' }}>
-            {player.loadout.map((id) => FAVOURS[id].god).join(' · ')}
-          </span>
+          <div className="flex gap-1.5">
+            {player.loadout.map((id) => {
+              const fav = FAVOURS[id]
+              const affordable = player.tokens >= fav.costs[0]
+              const fired = player.activated.some((a) => a.id === id)
+              return (
+                <span
+                  key={id}
+                  aria-hidden="true"
+                  title={fav.name}
+                  className="font-display grid h-7 w-7 place-items-center rounded-full text-xs font-bold transition"
+                  style={{
+                    color: affordable || fired ? 'var(--on-accent)' : 'var(--text-muted)',
+                    background: affordable || fired ? 'var(--accent)' : 'rgba(0,0,0,0.3)',
+                    border: `1px solid ${fired ? '#fff' : 'var(--border)'}`,
+                    boxShadow: affordable || fired ? '0 0 8px var(--accent)' : 'none',
+                  }}
+                >
+                  {fav.god[0]}
+                </span>
+              )
+            })}
+          </div>
         </div>
       </div>
     </div>
@@ -292,17 +398,23 @@ function PlayerCrest({
 }
 
 function PassGate({ name, onReady }: { name: string; onReady: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
   const btn = useRef<HTMLButtonElement>(null)
   useEffect(() => {
+    const dlg = ref.current
+    // Native modal: traps focus and makes the board behind it inert, so the
+    // hidden player's dice/controls can't be reached or read while waiting.
+    if (dlg && !dlg.open) dlg.showModal()
     btn.current?.focus()
   }, [])
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={ref}
       aria-label={`${name}'s turn. Pass the device.`}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 px-6 text-center"
-      style={{ background: 'rgba(0,0,0,0.92)' }}
+      // A hand-off gate may only be dismissed by the deliberate button, never Escape.
+      onCancel={(e) => e.preventDefault()}
+      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none flex-col items-center justify-center gap-6 px-6 text-center"
+      style={{ background: 'rgba(0,0,0,0.92)', color: 'var(--text)', display: 'flex' }}
     >
       <h2 className="font-display text-3xl" style={{ color: 'var(--accent)' }}>
         {name}'s turn
@@ -312,11 +424,10 @@ function PassGate({ name, onReady }: { name: string; onReady: () => void }) {
         ref={btn}
         type="button"
         onClick={onReady}
-        className="rounded-2xl px-10 py-4 text-xl font-semibold active:scale-95"
-        style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+        className="btn-rune px-10 py-4 text-xl"
       >
         I'm ready
       </button>
-    </div>
+    </dialog>
   )
 }

@@ -62,27 +62,29 @@ export function Setup() {
         >
           ←
         </button>
-        <h2 ref={heading} tabIndex={-1} className="font-display text-2xl outline-none" style={{ color: 'var(--text)' }}>
+        <h1 ref={heading} tabIndex={-1} className="font-display text-2xl outline-none" style={{ color: 'var(--text)' }}>
           New Duel
-        </h2>
+        </h1>
       </header>
 
       <div className="flex flex-col gap-5">
         {/* Mode */}
         <section className="rounded-2xl p-4" style={panel}>
           <div className="flex items-center justify-between">
-            <span className="font-display text-lg" style={{ color: 'var(--text)' }}>
+            <span id="hotseat-label" className="font-display text-lg" style={{ color: 'var(--text)' }}>
               Local 2-player
             </span>
             <button
               type="button"
               role="switch"
               aria-checked={hotseat}
+              aria-labelledby="hotseat-label"
               onClick={() => setHotseat((v) => !v)}
               className="flex items-center gap-2 rounded-full px-1 py-1"
               style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid var(--border)', width: 72 }}
             >
               <span
+                aria-hidden="true"
                 className="grid h-7 w-7 place-items-center rounded-full text-xs font-bold transition"
                 style={{
                   background: hotseat ? 'var(--accent)' : 'transparent',
@@ -184,13 +186,13 @@ export function Setup() {
 
         {/* Appearance */}
         <section className="rounded-2xl p-4" style={panel}>
-          <h3 className="font-display mb-2 text-lg" style={{ color: 'var(--text)' }}>
+          <h2 className="font-display mb-2 text-lg" style={{ color: 'var(--text)' }}>
             Board
-          </h3>
+          </h2>
           <BoardPicker boards={BOARDS} value={prefs.boardId} onChange={(id) => setPrefs({ boardId: id })} />
-          <h3 className="font-display mt-4 mb-2 text-lg" style={{ color: 'var(--text)' }}>
+          <h2 className="font-display mt-4 mb-2 text-lg" style={{ color: 'var(--text)' }}>
             Dice
-          </h3>
+          </h2>
           <DicePicker skins={DICE_SKINS} value={prefs.diceId} onChange={(id) => setPrefs({ diceId: id })} />
         </section>
 

@@ -52,9 +52,9 @@ export function Stats() {
         >
           ←
         </button>
-        <h2 ref={heading} tabIndex={-1} className="font-display text-2xl outline-none" style={{ color: 'var(--text)' }}>
+        <h1 ref={heading} tabIndex={-1} className="font-display text-2xl outline-none" style={{ color: 'var(--text)' }}>
           Your Record
-        </h2>
+        </h1>
       </header>
 
       {stats.games === 0 ? (
@@ -73,9 +73,9 @@ export function Stats() {
           </div>
 
           <section className="rounded-2xl p-4" style={panel}>
-            <h3 className="font-display mb-3 text-lg" style={{ color: 'var(--text)' }}>
+            <h2 className="font-display mb-3 text-lg" style={{ color: 'var(--text)' }}>
               By difficulty
-            </h3>
+            </h2>
             <table className="w-full text-sm">
               <caption className="sr-only">Wins and losses by difficulty</caption>
               <thead>

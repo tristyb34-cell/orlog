@@ -73,6 +73,10 @@ export interface GameState {
   /** Whose roll/favour turn it currently is (0 = player one, 1 = player two). */
   activePlayer: 0 | 1
   rollsLeft: number
+  /** Opponent's remaining rerolls (used for simultaneous vs-AI rolling). */
+  oppRollsLeft: number
+  /** Whether the opponent's dice are face-up. Hidden during a simultaneous roll. */
+  revealed: boolean
   round: number
   config: GameConfig
   log: LogEntry[]

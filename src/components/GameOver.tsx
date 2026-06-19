@@ -30,9 +30,9 @@ export function GameOver() {
       className="flex h-full flex-col items-center justify-center gap-8 px-6 text-center"
     >
       <div>
-        <h2 ref={heading} tabIndex={-1} className="gold-text font-display text-6xl font-bold outline-none">
+        <h1 ref={heading} tabIndex={-1} className="gold-text font-display text-6xl font-bold outline-none">
           {title}
-        </h2>
+        </h1>
         <p className="mt-3 text-lg" style={{ color: 'var(--text-muted)' }}>
           {game.config.hotseat
             ? `${winner.name} stands victorious.`

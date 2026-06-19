@@ -108,7 +108,7 @@ export const useGame = create<Store>((set, get) => ({
   newGame: (input) => {
     const game = createGame(input)
     // Begin round 1.
-    startRollTurn(game, 0)
+    beginRound(game)
     set({ game, screen: 'game', roundResult: null, banner: null })
   },
 
@@ -127,6 +127,14 @@ export const useGame = create<Store>((set, get) => ({
       const game = clone(st.game)
       rollDice(game.players[game.activePlayer].dice)
       game.rollsLeft -= 1
+      // Vs AI: the opponent rolls at the same time, behind the reveal.
+      if (!game.config.hotseat && game.oppRollsLeft > 0) {
+        const opp = game.players[1]
+        const keeps = chooseKeeps(game.config.difficulty, opp, game.players[0], game.oppRollsLeft)
+        opp.dice.forEach((d, i) => (d.kept = keeps[i]))
+        rollDice(opp.dice)
+        game.oppRollsLeft -= 1
+      }
       return { game }
     }),
 
@@ -134,11 +142,22 @@ export const useGame = create<Store>((set, get) => ({
     set((st) => {
       if (!st.game || st.game.phase !== 'rolling') return {}
       const game = clone(st.game)
-      if (game.activePlayer === 0) {
-        startRollTurn(game, 1)
-      } else {
-        enterFavourPhase(game)
+      if (game.config.hotseat) {
+        // Sequential: player one rolls, then player two, then favours.
+        if (game.activePlayer === 0) startRollTurn(game, 1)
+        else enterFavourPhase(game)
+        return { game }
       }
+      // Vs AI: the opponent finishes any remaining rerolls, then dice reveal.
+      const opp = game.players[1]
+      while (game.oppRollsLeft > 0) {
+        const keeps = chooseKeeps(game.config.difficulty, opp, game.players[0], game.oppRollsLeft)
+        opp.dice.forEach((d, i) => (d.kept = keeps[i]))
+        rollDice(opp.dice)
+        game.oppRollsLeft -= 1
+      }
+      game.revealed = true
+      enterFavourPhase(game)
       return { game }
     }),
 
@@ -223,6 +242,8 @@ export const useGame = create<Store>((set, get) => ({
       p.tokens = Math.max(0, p.tokens - spent)
     }
     const result = resolveRound(game.players)
+    // Apply immediately so the health bars drain live during the clash cinematic.
+    applyRoundResult(game.players, result)
     game.phase = 'resolution'
     set({ game, roundResult: result })
   },
@@ -232,7 +253,7 @@ export const useGame = create<Store>((set, get) => ({
       if (!st.game || !st.roundResult) return {}
       const game = clone(st.game)
       const result = st.roundResult
-      applyRoundResult(game.players, result)
+      // Health/tokens were already applied in resolve(); just advance.
       if (result.winner !== null) {
         game.phase = 'gameOver'
         game.winner = result.winner
@@ -243,7 +264,7 @@ export const useGame = create<Store>((set, get) => ({
         return { game, roundResult: null }
       }
       game.round += 1
-      startRollTurn(game, 0)
+      beginRound(game)
       return { game, roundResult: null }
     }),
 
@@ -252,9 +273,33 @@ export const useGame = create<Store>((set, get) => ({
 
 // --- internal transition helpers (mutate the passed game draft) ---
 
+function beginRound(game: GameState) {
+  if (game.config.hotseat) {
+    startRollTurn(game, 0)
+  } else {
+    startSimultaneous(game)
+  }
+}
+
+/** Vs AI: both warriors cast at once. Opponent dice roll but stay hidden. */
+function startSimultaneous(game: GameState) {
+  game.phase = 'rolling'
+  game.activePlayer = 0
+  game.revealed = false
+  for (const p of game.players) {
+    p.dice = freshDice()
+    p.activated = []
+    rollDice(p.dice)
+  }
+  game.rollsLeft = MAX_ROLLS - 1
+  game.oppRollsLeft = MAX_ROLLS - 1
+}
+
+/** Hotseat: one player rolls at a time. */
 function startRollTurn(game: GameState, side: 0 | 1) {
   game.phase = 'rolling'
   game.activePlayer = side
+  game.revealed = false
   const p = game.players[side]
   p.dice = freshDice()
   p.activated = []

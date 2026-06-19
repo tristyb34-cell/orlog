@@ -42,6 +42,8 @@ export function createGame(opts: NewGameOptions): GameState {
     ],
     activePlayer: 0,
     rollsLeft: 0,
+    oppRollsLeft: 0,
+    revealed: false,
     round: 1,
     config,
     log: [],
