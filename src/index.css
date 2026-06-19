@@ -1,0 +1,225 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: dark;
+  --font-display: 'Cinzel', Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+/* Respect users who prefer reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Double focus ring: a light outline + a dark box-shadow offset.
+ * One of the two always clears 3:1 contrast on any of the 7 board themes,
+ * so keyboard focus is never lost against the background.
+ */
+:focus-visible {
+  outline: 3px solid #ffe9a8;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(0, 0, 0, 0.65);
+  border-radius: 8px;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+}
+
+/* Visually hidden but available to assistive tech. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(2px);
+}
+
+/* ---------------------------------------------------------------------------
+ * Game-scene materials and atmosphere
+ * ------------------------------------------------------------------------- */
+
+/* Gilded display text with a soft engraved shadow. */
+.gold-text {
+  background: linear-gradient(180deg, #fff3cf 0%, var(--accent) 55%, #9a6a1e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+}
+
+/* Carved stone/wood panel with an inner bevel and a hairline gold edge. */
+.panel-ornate {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.12)),
+    var(--surface);
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -10px 20px rgba(0, 0, 0, 0.28),
+    0 8px 22px rgba(0, 0, 0, 0.4);
+  border-radius: 18px;
+  position: relative;
+}
+
+/* A stone ledge the dice rest on. */
+.ledge {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.05) 40%, rgba(0, 0, 0, 0.3)),
+    var(--surface);
+  border-radius: 14px;
+  box-shadow: inset 0 6px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* Chunky beveled action button. */
+.btn-rune {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, white) 0%, var(--accent) 55%, color-mix(in srgb, var(--accent) 70%, black) 100%);
+  color: var(--on-accent);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.25),
+    0 6px 16px rgba(0, 0, 0, 0.4);
+  font-weight: 700;
+  transition:
+    transform 0.08s ease,
+    filter 0.15s ease;
+}
+.btn-rune:hover {
+  filter: brightness(1.06);
+}
+.btn-rune:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* Secondary stone button. */
+.btn-stone {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.18)), var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 0.08s ease, filter 0.15s ease;
+}
+.btn-stone:hover {
+  filter: brightness(1.1);
+}
+.btn-stone:active {
+  transform: translateY(1px);
+}
+
+/* Top-down warm key light over the battle pit. */
+.pit-glow {
+  background: radial-gradient(
+    ellipse 70% 55% at 50% 42%,
+    color-mix(in srgb, var(--accent) 22%, transparent) 0%,
+    transparent 70%
+  );
+}
+
+/* Edge vignette to focus the eye on the centre. */
+.vignette {
+  background: radial-gradient(ellipse 90% 70% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+@keyframes ember-rise {
+  0% {
+    transform: translateY(0) translateX(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(-120px) translateX(var(--drift, 8px));
+    opacity: 0;
+  }
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The shared casting table, seen from the player's seat: a trapezoid that
+ * recedes into the dark, warm-lit at the centre. Adapts to the board theme. */
+.table-felt {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(16% 3%, 84% 3%, 100% 100%, 0% 100%);
+  background:
+    radial-gradient(ellipse 55% 48% at 50% 42%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 72%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 2px, transparent 2px 38px),
+    linear-gradient(180deg, rgba(16, 11, 7, 0.92) 0%, color-mix(in srgb, var(--surface) 85%, #000) 100%);
+  box-shadow:
+    inset 0 22px 44px rgba(0, 0, 0, 0.5),
+    inset 0 -12px 26px rgba(0, 0, 0, 0.45);
+  border-bottom: 2px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* Far (opponent) edge of the table sits in shadow. */
+.table-far {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), transparent);
+}
+
+/* Gentle firelight flicker over the table centre. */
+@keyframes firelight {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  40% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.78;
+  }
+}
+.firelight {
+  animation: firelight 4.5s ease-in-out infinite;
+}
+
